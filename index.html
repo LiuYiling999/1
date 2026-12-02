@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>器间</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f1;color:#493627;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:15px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{margin:0 0 14px;font-weight:900}button,input{font:inherit}button{cursor:pointer;background:#fffdf9;color:inherit;border:2px solid #745641;border-radius:13px;padding:9px 15px;font-weight:800;box-shadow:0 3px #745641}button:active{transform:translateY(2px);box-shadow:0 1px #745641}button:disabled{opacity:.48;cursor:default}.green,.selected{background:#c8db9f}.orange{background:#f6bd79}.scene{position:relative;border:3px solid #735b53;border-radius:22px;overflow:hidden;background:#f1e1d6}canvas{display:block;width:100%;touch-action:none}#hero{position:absolute;top:10%;left:7%;pointer-events:none}h1{font-size:clamp(30px,7vw,74px);line-height:1.1;margin:8px 0;color:#5c3623;text-shadow:2px 3px #fff3d5}small{font-weight:900;letter-spacing:.14em}#modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}#modes button{text-align:left;padding:14px;font-size:clamp(16px,3vw,23px)}#modes span{display:block;font-size:13px;margin-top:5px;font-weight:500}#work,#gallery{background:#fffdf9;border:2px solid #745641;border-radius:18px;margin-top:14px;padding:14px}#steps{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}#steps span{padding:4px 8px;border-radius:20px;background:#eee1c6;font-size:12px}#steps .current{background:#c8db9f;font-weight:900}#order{background:#f8e7d9;border:2px dashed #aa794a;border-radius:13px;padding:9px 12px;margin-bottom:10px}h2,p{margin:5px 0 8px}#choices{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}#hint{min-height:25px}progress{width:100%;height:13px;accent-color:#71965d}input{padding:8px;border:2px solid #745641;border-radius:10px;width:min(100%,220px)}[hidden]{display:none!important}#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}.card{padding:10px;background:#f5ead1;border-radius:12px;overflow-wrap:anywhere}.card img{width:100%;border-radius:8px} @media(max-width:540px){main{padding:9px}header button{padding:6px 8px;font-size:13px}.row{flex-wrap:wrap}#work{padding:10px}}
+
+header>span{font-size:26px;letter-spacing:.16em}#steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:12px 8px 10px;margin:0 0 12px;background:#fffdf9;border:1px solid #dfe6da;border-radius:16px}
+#steps:empty{display:none}
+#steps .stage{display:grid;justify-items:center;gap:5px;position:relative;min-width:0;color:#6b685e}
+#steps .stage:not(:first-child)::before{content:"";position:absolute;right:50%;top:19px;width:100%;height:2px;background:#e7e9e0}
+#steps .stage.done::before,#steps .stage.active::before{background:#a9c5a2}
+#steps .stage-icon{z-index:1;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:2px solid #fffdf9;background:#f0f0e9;color:#6b685e;padding:0}
+#steps .stage-icon svg{width:19px;height:19px}
+#steps .stage.done .stage-icon{background:#e3efdf;color:#476549}
+#steps .stage.active .stage-icon{background:#3e664c;color:white;box-shadow:0 0 0 2px #aad0aa}
+#steps .stage .stage-label{background:none;padding:0 2px;white-space:nowrap;font-size:clamp(11px,2.3vw,14px);line-height:1.4}
+#steps .stage.active .stage-label{color:#365b43;font-weight:900}
+
+#teaShop{padding:clamp(12px,3vw,26px);border:2px solid #839c79;border-radius:22px;background:linear-gradient(#dfedda,#f6f1e6 62%,#edc8b5 62%);text-align:center}
+#teaShop h2{font-size:clamp(22px,5vw,36px)}
+.shop-stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.shop-stats span{background:#fffdf8;border:1px solid #c6d3bf;border-radius:20px;padding:6px 12px;font-weight:800;font-variant-numeric:tabular-nums}
+#customers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+#customers button{min-width:0;padding:8px 3px 9px;background:#fff9ed;color:#473a30;font-size:clamp(11px,2.6vw,16px);display:grid;justify-items:center;gap:4px;min-height:125px}
+#customers button:disabled{opacity:.6;background:#f2f4e9;border-style:dashed;box-shadow:none}
+#customers progress{width:82%;height:8px;accent-color:#77a573}
+#customers progress.low{accent-color:#d07954}
+.avatar{width:43px;height:43px;border-radius:48%;background:var(--hair,#80614c);border:2px solid #644638;position:relative}
+.avatar i{position:absolute;inset:10px 4px 2px;border-radius:48%;background:#ffdaad;color:#684537;display:grid;place-items:center;font-style:normal;font-size:13px}
+.tea-tools{padding:10px;background:#fff8ed;border:2px solid #ab806a;border-radius:15px}
+.tea-tools p{margin:6px 0;font-weight:800}.tea-choices{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:7px 0}
+.tea-choices button{padding:7px 10px;font-size:14px}.tea-choices .selected{outline:2px solid #52745a;outline-offset:-4px}
+#shopMessage{min-height:25px;margin:10px 0 3px;font-weight:800}
+#shopSummary{padding:20px 0}#shopEndText{margin:10px 0 16px}
+
+.tea-tools{background:#fbf3e4;padding:10px 12px 14px}
+.prep-station{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.prep-station section{background:#fffdf6;border:1px solid #e6d8c5;border-radius:12px;padding:6px 8px 10px;min-width:0}
+.prep-station h3{font-size:12px;letter-spacing:.14em;margin:1px 0 5px;color:#72594c}
+.tea-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+.tea-choices button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:74px;padding:4px 2px;font-size:clamp(11px,2.5vw,14px);background:#fffdf8}
+.tea-choices button.selected{background:#e7f0df;border-color:#587753;outline:none;box-shadow:0 3px #587753,inset 0 0 0 1px #587753}
+.prop{display:block;width:54px;height:44px;max-width:100%;object-fit:contain;pointer-events:none}
+.order-items,.order-item,#tray{display:flex;justify-content:center;align-items:center;gap:5px}
+.order-items{width:100%;gap:5px}
+.order-item{flex-direction:column;min-width:0;padding:2px 4px 4px;border-radius:8px;background:#f7edd9;gap:0;white-space:nowrap;font-size:clamp(10px,2vw,13px)}
+.order-item .prop,#tray .prop{width:38px;height:32px}
+#tray{min-height:40px;flex-wrap:wrap;gap:7px}
+.tray-slot{display:inline-grid;place-items:center;min-width:50px;min-height:36px;border:1px dashed #c4a992;border-radius:9px;font-size:12px;color:#735b49;background:#fff9eb}
+@media(max-width:510px){.prep-station{grid-template-columns:1fr;gap:8px}.tea-tools{padding:6px 8px 10px}.tea-choices button{min-height:53px;grid-auto-flow:column;justify-content:center;align-items:center}.tea-choices .prop{width:35px;height:31px}.order-item{padding-inline:3px}#customers button{min-height:116px}}
+</style>
+<main><header><span>器间</span><nav><button id="homeBtn">回小院</button><button id="shelfBtn">器物架</button></nav></header>
+<div id="steps"></div>
+<div class="scene" id="scene"><canvas id="canvas" width="900" height="460" aria-label="陶艺操作台"></canvas><div id="hero"><small>叶与篦 · 陶艺小游戏</small><h1>器间</h1></div></div>
+<div id="modes"><button class="green" data-mode="visit">进院做陶<span>游客模式 · 自选器形、纹样和釉色</span></button><button class="orange" data-mode="shop">开门营业<span>订单模式 · 60 秒茶摊快手挑战</span></button></div>
+<section id="work" hidden><div class="row"><h2 id="title"></h2><button id="next" class="green"></button></div><p id="hint" aria-live="polite"></p><progress id="meter" max="100" hidden></progress><div id="choices"></div></section>
+<section id="teaShop" hidden>
+<small>器间 · 订单模式</small><h2>茶摊快手</h2>
+<div class="shop-stats"><span id="shopClock"></span><span id="shopScore"></span><span id="shopStreak"></span></div>
+<div id="shopPlay">
+<p>看客人的单子，点茶和茶盏，再点客人上桌。</p>
+<div id="customers"></div>
+<div class="tea-tools">
+<p id="tray"></p>
+<div class="prep-station"><section aria-label="茶"><h3>茶罐</h3><div class="tea-choices" id="teaTypes"></div></section>
+<section aria-label="茶盏"><h3>茶盏</h3><div class="tea-choices" id="cupTypes"></div></section></div>
+</div>
+<p id="shopMessage" aria-live="polite"></p>
+</div>
+<div id="shopSummary" hidden><h2>收摊啦！</h2><p id="shopEndText"></p><button id="shopAgain" class="green">再开一局</button></div>
+</section>
+<section id="gallery" hidden><h2>器物架</h2><div id="shelf"></div></section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const canvas=el('canvas'), c=canvas.getContext('2d');
+const forms=[['矮圆盏',77,150],['敞口盏',101,199],['直口盏',144,119]];
+const leaves=['桂叶','银杏','枫叶'];
+const glazes=[['青黄釉','#b6a555'],['豆青釉','#8caa72'],['灰青釉','#7a9c9b']];
+const stages=['选器','捏形','刻纹','刷釉','烧窑','倒茶','收成'];
+const storageKey='qijian-pottery-v1';
+let shelf=[];
+try{const items=JSON.parse(localStorage.getItem(storageKey)); if(Array.isArray(items)) shelf=items;}catch{}
+let page='home', step=0, state, gesture, tick=0, kilnTimer;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function box(x,y,w,h,r,fill,stroke='#694b36'){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=3;c.stroke();}}
+function oval(x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=3;c.stroke();}}
+function line(points,color,width=3){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.stroke();}
+function label(value,x,y,size=20,color='#654633'){c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillStyle=color;c.fillText(value,x,y);}
+function leaf(x,y,angle,color,type=0,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);c.beginPath();c.moveTo(0,22);if(type===1){c.bezierCurveTo(-38,-5,-33,-33,0,-21);c.bezierCurveTo(33,-33,38,-5,0,22);}else if(type===2){[[-28,-2],[-15,-5],[-22,-22],[-6,-15],[0,-32],[8,-15],[23,-22],[15,-5],[28,-2]].forEach(p=>c.lineTo(...p));}else{c.quadraticCurveTo(-39,-4,0,-31);c.quadraticCurveTo(39,-4,0,22);}c.closePath();c.fillStyle=color;c.fill();line([[0,24],[0,-17]],'#655438',2);c.restore();}
+function tiles(x,y,w){box(x,y,w,26,7,'#846455');for(let i=x+10;i<x+w-8;i+=16)line([[i,y+4],[i-4,y+21]],'#a78570',2);}
+function courtyard(){
+ c.fillStyle='#d4e9d8';c.fillRect(0,0,900,460);
+ oval(690,90,145,90,'#d7e7bb');oval(745,68,39,39,'#ffdb91');
+ box(0,165,900,235,0,'#f6ecdc',null);
+ c.fillStyle='#eadacc';c.fillRect(0,370,900,90);
+ for(let i=0;i<9;i++)line([[i*120,460],[i*105+40,370]],'#c5a477',2);
+ line([[0,414],[900,414]],'#c5a477',2);
+ box(425,154,370,220,9,'#f8e2bb');tiles(406,140,410);
+ box(657,199,105,175,15,'#87513d');box(668,210,83,152,10,'#ac694c');
+ box(674,234,71,32,8,'#f6cb79');label('营业',710,257,19);
+ box(447,209,169,103,10,'#95563e');box(457,219,149,73,6,'#594739');
+ box(451,291,168,14,5,'#d29262');for(const x of [480,526,573]){oval(x,272,17,11,'#9fb585');oval(x,266,16,5,'#d9dfb3');}
+ box(363,150,36,242,15,'#9a684b');line([[379,247],[334,198]],'#9a684b',17);
+ for(const [x,y,r] of [[324,145,60],[389,112,64],[438,154,52],[352,192,57]])oval(x,y,r,r*.67,'#87aa72');
+ leaf(312,276,.6,'#e1a852');leaf(811,362,-.8,'#e8ad5f',1);leaf(232,378,1.3,'#98ad6b',2);
+ oval(292,409,83,16,'#c4a272');box(267,352,48,52,8,'#a27555');oval(291,352,63,19,'#956e53');oval(291,344,61,17,'#bdc3a2','#725343');
+ oval(291,330,24,17,'#bb7954','#725343');label('陶艺转盘',290,438,18);
+ box(804,331,49,58,8,'#bd7859');for(let i=0;i<4;i++)leaf(828+(i-1.5)*14,320,-1+i*.63,'#83a773',0,.75);
+}
+function workshop(){
+ c.fillStyle='#f1eee7';c.fillRect(0,0,900,460);
+ box(28,28,209,170,16,'#9b6d50');box(40,40,185,145,9,'#c4dbc0');
+ oval(168,88,38,38,'#ffe2a2');oval(68,167,88,30,'#a5bc86');oval(165,176,112,28,'#8db37e');
+ line([[132,42],[132,183]],'#976749',7);line([[42,112],[223,112]],'#976749',7);
+ for(let i=0;i<4;i++)leaf(68+i*40,153+i%2*15,i-1,'#75975f',i%3,.48);
+ box(683,57,165,18,5,'#a5714c');box(678,143,180,15,5,'#a5714c');
+ for(let i=0;i<3;i++){box(698+i*50,107,32,36,8,glazes[i][1]);oval(714+i*50,107,15,5,'#ebdfac','#765539');}
+ c.fillStyle='#c78f78';c.fillRect(0,318,900,142);c.fillStyle='#eac0ae';c.fillRect(0,318,900,77);
+ for(let i=0;i<5;i++)line([[0,333+i*25],[900,333+i*25]],'#b98660',1.5);
+}
+function silhouette(x,y,h,w,shape){
+ const foot=w*(shape===1?.25:shape===2?.37:.32);
+ c.beginPath();c.moveTo(x-w/2,y-h);c.bezierCurveTo(x-w*(shape===0?.56:.49),y-h*.38,x-foot,y-3,x-foot,y);c.quadraticCurveTo(x,y+10,x+foot,y);c.bezierCurveTo(x+foot,y-3,x+w*(shape===0?.56:.49),y-h*.38,x+w/2,y-h);c.closePath();
+}
+function drawPot(x,y,fired){
+ const {h,w,form,glaze}=state;
+ c.save();silhouette(x,y,h,w,form);
+ const ceramic=glazes[glaze][1];
+ const gradient=c.createLinearGradient(x-w/2,0,x+w/2,0);
+ gradient.addColorStop(0,fired?ceramic:'#ac6c4c');gradient.addColorStop(.40,fired?'#e0ddb0':'#e7a67b');gradient.addColorStop(1,fired?ceramic:'#bd805b');
+ c.fillStyle=gradient;c.fill();c.strokeStyle='#694737';c.lineWidth=4;c.stroke();c.clip();
+ if(step===3){for(const tile of state.paint){const col=tile%8,row=Math.floor(tile/8);c.fillStyle=ceramic;c.globalAlpha=.88;c.fillRect(x-w/2+col*w/8,y-h+row*h/4,w/8+1,h/4+1);}c.globalAlpha=1;}
+ if(step>=2&&state.trace>0){
+   c.save();c.beginPath();c.rect(x-47,y-h*.8,94*state.trace,y);c.clip();leaf(x,y-h*.50,-.66,fired?'#d7dba5':'#d58c62',state.leaf,Math.min(1.05,h/104));c.restore();
+   c.save();c.beginPath();c.rect(x-w*.40,y-h*.27,w*.8*state.comb,h*.28);c.clip();
+   for(let i=0;i<3;i++){c.beginPath();c.moveTo(x-w*.4,y-h*.24+i*5);c.quadraticCurveTo(x,y-h*.12+i*5,x+w*.4,y-h*.24+i*5);c.lineWidth=2;c.strokeStyle='#77563f';c.stroke();}c.restore();
+ }
+ if(fired){c.globalAlpha=.52;oval(x-w*.29,y-h*.57,6,h*.20,'#fff8d5');c.globalAlpha=1;}
+ c.restore();oval(x,y-h,w/2,Math.min(21,w*.115),fired?'#bbc792':'#d99a72','#694737');
+ oval(x,y-h+2,w*.42,Math.min(13,w*.074),fired?'#6b7755':'#9c6247');
+ if(step>=5&&state.tea>0)oval(x,y-h+3,w*.40*state.tea/100,Math.max(1,10*state.tea/100),'#d99749');
+}
+function drawKiln(){
+ box(306,81,288,263,80,'#b66446');box(337,113,226,204,63,'#6b4738');
+ for(let i=0;i<6;i++)line([[318+i*44,111],[328+i*43,93]],'#8c503c',3);
+ if(state.kiln==='loaded'||state.kiln==='ready')drawPot(450,299,state.kiln==='ready');
+ if(state.kiln==='firing'||state.kiln==='done'){
+   box(337,113,226,204,61,'#a35b44');
+   oval(450,200,40,31,state.kiln==='firing'?(Math.sin(tick/110)>.2?'#ffcd65':'#f79949'):'#c4855c','#694737');
+   line([[496,256],[524,256]],'#ebc696',8);
+ }
+ box(292,318,316,25,7,'#9c543c');
+}
+function paintScene(now=0){
+ tick=now;c.clearRect(0,0,900,460);
+ if(page==='home'||page==='gallery'){courtyard();return;}
+ workshop();
+ if(step===4&&state.kiln!=='empty'){drawKiln();return;}
+ if(step===4){box(588,172,194,169,50,'#b66446');box(610,196,150,121,36,'#6b4738');label('窑口',685,284,18,'#ffe4ae');}
+ const x=step===4?(gesture?.x??408):450;
+ const y=step===4?(gesture?.y??321):323;
+ oval(450,357,157,23,'#b37d5c');box(368,324,164,35,10,'#8f6d58');oval(450,326,117,24,'#a2a687','#634b36');
+ if(step<=1){for(let i=0;i<9;i++){const phase=(i/9+(gesture?now/900:state.rotation))*Math.PI*2;oval(450+Math.cos(phase)*101,326+Math.sin(phase)*19,3,2,'#d3d2ae');}}
+ if(step===1){
+   const target=forms[state.form];c.save();c.setLineDash([6,6]);silhouette(450,323,target[1],target[2],state.form);c.lineWidth=3;c.strokeStyle=shapeMatch(state.form)?'#507f43':'#a47c58';c.stroke();c.restore();
+ }
+ drawPot(x,y,step>=5);
+ if(step===2&&state.tool==='trace'){
+   c.save();c.setLineDash([4,6]);line([[420,323-state.h*.28],[434,323-state.h*.42],[451,323-state.h*.56],[474,323-state.h*.69]],'#fff0bf',2);c.restore();
+ }
+ if(step===3){for(let i=0;i<3;i++){oval(606+i*61,345,27,11,glazes[i][1],'#70533c');oval(606+i*61,340,23,6,glazes[i][1],'#70533c');}}
+ if(step===5){c.save();c.translate(589,206);if(gesture)c.rotate(-.24);oval(0,0,52,34,'#df9c61','#694737');oval(0,-29,28,8,'#eeb178','#694737');line([[-37,-4],[-63,-12],[-84,-21]],'#9b6341',12);oval(48,0,15,18,'#e9c397','#694737');c.restore();if(gesture)line([[503,185],[472,211],[451,323-state.h]],'#dc9847',6);}
+}
+function animate(now){
+ if(page==='game'&&gesture){
+   if(step===1&&now-gesture.started>140){state.rotation=now/900;state.shaped=true;}
+   if(step===5){state.tea=clamp(state.tea+(now-(gesture.last??now))/17,0,100);gesture.last=now;update();}
+ }
+ paintScene(now);requestAnimationFrame(animate);
+}
+function shapeMatch(form){return Math.abs(state.h-forms[form][1])<=22&&Math.abs(state.w-forms[form][2])<=27;}
+function restart(){
+ clearTimeout(kilnTimer);gesture=null;step=0;page='game';
+ state={form:0,leaf:0,glaze:0,h:52,w:113,trace:0,comb:0,paint:new Set(),kiln:'empty',tea:0,shaped:false,rotation:0,tool:'trace',saved:false};
+ render();
+}
+function go(newPage){clearTimeout(kilnTimer);clearInterval(shopTimer);gesture=null;page=newPage;render();}
+function button(text,selected,fn){const b=document.createElement('button');b.textContent=text;if(selected)b.classList.add('selected');b.onclick=fn;el('choices').append(b);}
+function render(){
+ const playing=page==='game';
+ el('hero').hidden=page!=='home';el('modes').hidden=page!=='home';el('work').hidden=!playing;el('gallery').hidden=page!=='gallery';el('scene').hidden=page==='gallery'||page==='shop';el('teaShop').hidden=page!=='shop';
+ el('steps').replaceChildren();el('choices').replaceChildren();
+ if(page==='gallery'){renderShelf();return;}
+ if(!playing)return;
+ stages.forEach((name,i)=>{
+   const item=document.createElement('div');
+   item.className='stage'+(i===step?' active':i<step?' done':'');
+   if(i===step)item.setAttribute('aria-current','step');
+   const icon=document.createElement('span');
+   icon.className='stage-icon';
+   icon.setAttribute('aria-hidden','true');
+   const paths=['M3 9h18c0 6-3 10-9 10S3 15 3 9Z M3 9c0-4 18-4 18 0','M4 17h16 M6 14c0-4 1-8 6-9 5 1 6 5 6 9 M9 20h6','M5 19C4 8 10 4 20 4c0 10-6 16-15 15Z M4 20 15 9','M13 12 19 5l2 2-7 7 M13 12c-3-2-6 0-6 3 0 2-1 4-3 5 4 1 9-1 10-6Z','M12 21c-5 0-8-3-8-7 0-3 2-5 4-7 0 2 1 3 2 4 2-3 3-5 3-8 4 4 7 7 7 11 0 4-3 7-8 7Z','M5 10h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z M17 11h2a2 2 0 1 1 0 4h-2 M8 6V3 M13 6V3','M4 5h16v15H4Z M4 12h16 M8 8h3 M14 16h3'];
+   icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(i<step?'M5 12l4 4 10-10':paths[i])+'"/></svg>';
+   const caption=document.createElement('span');
+   caption.className='stage-label';caption.textContent=name;
+   item.append(icon,caption);el('steps').append(item);
+ });
+ if(step===0)forms.forEach(([name],i)=>button(name,state.form===i,()=>{state.form=i;render();}));
+ if(step===2){
+   leaves.forEach((name,i)=>button(name,state.leaf===i,()=>{if(state.leaf!==i){state.trace=0;state.tool='trace';}state.leaf=i;render();}));
+   button('刻针',state.tool==='trace',()=>{state.tool='trace';render();});
+   button('小梳齿',state.tool==='comb',()=>{state.tool='comb';render();});
+ }
+ if(step===3)glazes.forEach(([name],i)=>button(name,state.glaze===i,()=>{if(state.glaze!==i)state.paint.clear();state.glaze=i;render();}));
+ if(step===5)button('重新倒茶',false,()=>{state.tea=0;update();});
+ if(step===6&&!state.saved){
+   const field=document.createElement('input');field.id='potName';field.placeholder='给你的茶盏起个名字';field.maxLength=22;field.setAttribute('aria-label',field.placeholder);el('choices').append(field);
+ }
+ update();
+}
+
+function update(){
+ if(page!=='game')return;
+ const hint=[
+   '先挑一种器形，转盘旁会出现参考轮廓。',
+   '在泥坯上按住再拖。往上拉高，往右撑宽。参考线变绿时，形状就接近了。',
+   state.tool==='trace'?'选择一片叶，用刻针在盏身沿叶脉来回划。':'在盏身下部横着扫，拉出三道篦纹。',
+   '选一碗釉，按住刷过整个盏身。刷到的位置会变色。',
+   ({empty:'把茶盏拖进右边的窑口。',loaded:'茶盏放好了，合上窑门点火。',firing:'窑火正旺，等一小会儿。',done:'窑火熄了。拉开窑门看看釉色。',ready:'茶盏出窑了，可以去倒茶。'})[state.kiln],
+   '按住茶壶倒茶，接近八分满时松手。现在 '+Math.round(state.tea)+'%。'+(state.tea>92?' 倒得太满啦，可以重新倒。':''),
+   (state.saved?'茶盏已经摆进器物架。':'给烧好的茶盏取个名字，把它摆进器物架。')
+ ][step];
+ const progress=step===2?state.trace*100:step===3?state.paint.size/32*100:state.tea;
+ el('meter').hidden=![2,3,5].includes(step);el('meter').value=progress;
+ el('title').textContent=['挑一只茶盏','转盘捏形','刻下院里的叶','给泥坯上釉','小窑烧成','倒一杯茶','茶盏做好了'][step];
+ el('hint').textContent=hint;
+ const kilnLabel={empty:'入窑',loaded:'合门点火',firing:'烧制中…',done:'打开窑门',ready:'去倒茶'};
+ const next=el('next');next.textContent=['开始捏形','定形','去上釉','送去烧窑',kilnLabel[state.kiln],'上茶',(state.saved?'看器物架':'收进器物架')][step];
+ next.disabled=step===1&&!state.shaped||step===2&&state.trace<.8||step===3&&progress<74||step===4&&['empty','firing'].includes(state.kiln)||step===5&&(state.tea<65||state.tea>92||gesture!=null);
+}
+function save(name){
+ if(state.saved)return;
+ state.saved=true;
+ const previous=c.getTransform();c.save();c.setTransform(.95,0,0,.95,0,0);c.fillStyle='#efe0bc';c.fillRect(0,0,260,190);c.translate(-330,-172);drawPot(450,323,true);c.restore();c.setTransform(previous);
+ const card=document.createElement('canvas');card.width=245;card.height=180;card.getContext('2d').drawImage(canvas,0,0,245,180,0,0,245,180);
+ shelf.unshift({name,detail:glazes[state.glaze][0]+' · '+leaves[state.leaf],image:card.toDataURL('image/png')});
+ shelf=shelf.slice(0,16);
+ try{localStorage.setItem(storageKey,JSON.stringify(shelf));}catch{}
+}
+function renderShelf(){
+ const list=el('shelf');list.replaceChildren();
+ if(!shelf.length){list.textContent='小架子还是空的，回院里做一只吧。';return;}
+ for(const item of shelf){const card=document.createElement('article');card.className='card';const img=new Image();img.src=item.image;img.alt=item.name;const name=document.createElement('strong');name.textContent=item.name;const desc=document.createElement('div');desc.textContent=item.detail;card.append(img,name,desc);list.append(card);}
+}
+el('next').onclick=()=>{
+ if(step===4&&state.kiln==='loaded'){
+   state.kiln='firing';update();
+   kilnTimer=setTimeout(()=>{state.kiln='done';update();},1900);return;
+ }
+ if(step===4&&state.kiln==='done'){state.kiln='ready';update();return;}
+ if(step===6){
+   if(!state.saved){save(el('potName').value.trim()||'院里的一只盏');render();return;}
+   go('gallery');return;
+ }
+ step++;render();
+};
+function point(event){const r=canvas.getBoundingClientRect();return {x:(event.clientX-r.left)*900/r.width,y:(event.clientY-r.top)*460/r.height};}
+function brush(x,y){
+ const col=Math.floor((x-450+state.w/2)*8/state.w);
+ const row=Math.floor((y-323+state.h)*4/state.h);
+ if(col<0||col>7||row<0||row>3)return;
+ for(let offset=-1;offset<=1;offset++){if(col+offset>=0&&col+offset<8)state.paint.add(row*8+col+offset);}
+}
+canvas.onpointerdown=event=>{
+ const p=point(event);
+ if(page==='home'){if(p.y>290&&p.x>214&&p.x<365){restart();}else if(p.x>645&&p.x<770&&p.y>193&&p.y<379){startShop();}return;}
+ if(page!=='game'||gesture||step===0||step===6)return;
+ if(step===4&&state.kiln!=='empty')return;
+ if(step===5&&(p.x<493||p.x>680||p.y<141||p.y>266))return;
+ if(step!==5&&step!==4&&(Math.abs(p.x-450)>state.w/2+33||p.y<323-state.h-42||p.y>356))return;
+ if(step===4&&(p.x<270||p.x>525||p.y<125||p.y>369))return;
+ canvas.setPointerCapture(event.pointerId);
+ gesture={id:event.pointerId,...p,originX:p.x,originY:p.y,h:state.h,w:state.w,started:performance.now()};
+ if(step===3)brush(p.x,p.y);
+ update();
+};
+canvas.onpointermove=event=>{
+ if(!gesture||gesture.id!==event.pointerId)return;
+ const {x,y}=point(event),distance=Math.hypot(x-gesture.x,y-gesture.y);
+ if(step===1){
+   state.h=clamp(gesture.h+(gesture.originY-y)*1.15,42,170);
+   state.w=clamp(gesture.w+(x-gesture.originX)*1.08,88,228);
+   if(distance>1)state.shaped=true;
+ }
+ if(step===2&&Math.abs(x-450)<state.w/2&&y>323-state.h-12&&y<332){
+   if(state.tool==='trace')state.trace=clamp(state.trace+distance/115,0,1);
+   else state.comb=clamp(state.comb+Math.abs(x-gesture.x)/110,0,1);
+ }
+ if(step===3){const count=Math.max(1,Math.ceil(distance/5));for(let i=1;i<=count;i++)brush(gesture.x+(x-gesture.x)*i/count,gesture.y+(y-gesture.y)*i/count);}
+ gesture.x=x;gesture.y=y;update();
+};
+function end(event){if(!gesture||gesture.id!==event.pointerId)return;
+ if(step===4&&event.type==='pointerup'){const p=point(event);if(p.x>577&&p.x<790&&p.y>150&&p.y<360)state.kiln='loaded';}
+ gesture=null;update();
+}
+canvas.onpointerup=end;canvas.onpointercancel=end;canvas.onlostpointercapture=end;
+el('homeBtn').onclick=()=>go('home');el('shelfBtn').onclick=()=>go('gallery');
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(b.dataset.mode==='shop'){startShop();return;}restart();});
+
+const teas=['桂花茶','乌龙茶','茉莉茶'];
+const guestNames=['邻居阿婆','写生学生','古城游客','赶路的客人','街坊阿姨','茶友'];
+const guestColors=['#c4b5ad','#5d4741','#98725e','#635959','#b18367','#71524b'];
+const cupNames=['青黄盏','豆青盏','灰青盏'];
+let shop, shopTimer;
+const teaArt=[
+ ['#efbc67','#fff0ad','#ae603e'],
+ ['#c88e66','#f3d0a2','#76513f'],
+ ['#aac799','#fff8da','#507054']
+];
+const cupArt=[
+ ['#c1a950','#eee1a1','#88713f'],
+ ['#91ae71','#dbe7b8','#526a48'],
+ ['#7fa5a4','#d5e9e4','#496d70']
+];
+const propImages=new Map();
+function prop(key,index){
+ const id=key+index;
+ if(!propImages.has(id)){
+   const picture=document.createElement('canvas');
+   picture.width=144;picture.height=116;
+   const art=picture.getContext('2d');
+   art.scale(2,2);
+   const [body,light,ink]=(key==='tea'?teaArt:cupArt)[index];
+   function ellipse(x,y,rx,ry,color,outline=false){
+     art.beginPath();art.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+     art.fillStyle=color;art.fill();
+     if(outline){art.strokeStyle=ink;art.lineWidth=2;art.stroke();}
+   }
+   function round(x,y,w,h,r,color){
+     art.beginPath();art.roundRect(x,y,w,h,r);art.fillStyle=color;art.fill();
+     art.strokeStyle=ink;art.lineWidth=2;art.stroke();
+   }
+   ellipse(36,51,26,4,'#d9c9ac');
+   if(key==='tea'){
+     round(16,15,40,34,11,body);
+     round(14,11,44,9,4,ink);
+     round(22,25,28,19,5,light);
+     if(index===1){
+       art.save();art.translate(36,34);art.rotate(-.6);ellipse(0,0,8,4,'#7b8551',true);art.restore();
+       art.beginPath();art.moveTo(30,38);art.lineTo(41,30);art.strokeStyle=ink;art.lineWidth=1;art.stroke();
+     }else{
+       const petal=index===0?'#d88f3b':'#fffdf2';
+       for(let i=0;i<5;i++){const angle=i*Math.PI*2/5;ellipse(36+Math.cos(angle)*5,34+Math.sin(angle)*5,3.1,3.1,petal);}
+       ellipse(36,34,2.5,2.5,index===0?'#985a3e':'#d5a24c');
+     }
+   }else{
+     round(25,43,22,5,2,ink);
+     art.beginPath();art.moveTo(10,22);art.bezierCurveTo(13,39,19,45,36,46);art.bezierCurveTo(53,45,59,39,62,22);art.closePath();
+     const sheen=art.createLinearGradient(12,0,60,0);
+     sheen.addColorStop(0,body);sheen.addColorStop(.34,light);sheen.addColorStop(1,body);
+     art.fillStyle=sheen;art.fill();art.strokeStyle=ink;art.lineWidth=2;art.stroke();
+     ellipse(36,22,26,9,light,true);ellipse(36,23,20,5,body);
+     art.beginPath();art.moveTo(20,31);art.quadraticCurveTo(22,37,28,39);art.strokeStyle=light;art.lineWidth=2;art.lineCap='round';art.stroke();
+   }
+   propImages.set(id,picture.toDataURL('image/png'));
+ }
+ return '<img class="prop" alt="" aria-hidden="true" draggable="false" src="'+propImages.get(id)+'">';
+}
+
+function startShop(){
+ clearInterval(shopTimer);
+ go('shop');
+ const now=performance.now();
+ shop={ends:now+60000,arrives:now+2250,guests:[null,null,null],score:0,served:0,missed:0,chain:0,best:0,tea:null,cup:null,active:true,serial:0};
+ el('shopPlay').hidden=false;el('shopSummary').hidden=true;
+ el('shopMessage').textContent='第一位客人来啦！';
+ el('customers').replaceChildren();
+ for(let i=0;i<3;i++){
+   const slot=document.createElement('button');
+   slot.onclick=()=>serveShop(i);
+   el('customers').append(slot);
+   drawGuest(i);
+ }
+ for(const [group,names,key] of [['teaTypes',teas,'tea'],['cupTypes',cupNames,'cup']]){
+   el(group).replaceChildren();
+   for(const [i,name] of names.entries()){
+     const item=document.createElement('button');
+     item.innerHTML=prop(key,i)+'<span>'+name+'</span>';
+     item.onclick=()=>{shop[key]=i;updateTray();};
+     el(group).append(item);
+   }
+ }
+ addGuest(0,now);updateTray();updateShop(now);
+ shopTimer=setInterval(()=>updateShop(performance.now()),100);
+}
+function updateTray(){
+ const tea=teas[shop.tea]??'选茶';
+ const cup=cupNames[shop.cup]??'选茶盏';
+ const tray=el('tray');
+ tray.setAttribute('aria-label','托盘 '+tea+' 加 '+cup);
+ tray.innerHTML='托盘 <span class="tray-slot">'+(shop.tea===null?'选茶':prop('tea',shop.tea))+'</span> + <span class="tray-slot">'+(shop.cup===null?'选茶盏':prop('cup',shop.cup))+'</span>';
+ for(const [group,key] of [['teaTypes','tea'],['cupTypes','cup']]){
+   Array.from(el(group).children).forEach((button,i)=>{
+     button.classList.toggle('selected',shop[key]===i);
+     button.setAttribute('aria-pressed',String(shop[key]===i));
+   });
+ }
+}
+function addGuest(slot,now){
+ const serial=shop.serial++;
+ const patience=Math.max(6900,12800-serial*420);
+ const tea=serial===0?0:Math.floor(Math.random()*teas.length);
+ const cup=serial===0?1:Math.floor(Math.random()*cupNames.length);
+ shop.guests[slot]={serial,tea,cup,patience,leaves:now+patience};
+ drawGuest(slot);
+}
+function drawGuest(slot){
+ const button=el('customers').children[slot];
+ const guest=shop.guests[slot];
+ button.disabled=!guest;
+ if(!guest){button.textContent='空位';button.removeAttribute('aria-label');return;}
+ const person=guest.serial%guestNames.length;
+ button.setAttribute('aria-label',guestNames[person]+'要'+teas[guest.tea]+'和'+cupNames[guest.cup]);
+ button.innerHTML='<span class="avatar" aria-hidden="true"><i>•ᴗ•</i></span><strong>'+guestNames[person]+'</strong><span class="order-items"><span class="order-item">'+prop('tea',guest.tea)+teas[guest.tea]+'</span><span class="order-item">'+prop('cup',guest.cup)+cupNames[guest.cup]+'</span></span><progress aria-label="等待时间" max="100" value="100"></progress>';
+ button.firstElementChild.style.setProperty('--hair',guestColors[person]);
+}
+function updateShop(now){
+ if(!shop.active)return;
+ const seconds=Math.max(0,Math.ceil((shop.ends-now)/1000));
+ el('shopClock').textContent='剩余 '+seconds+' 秒';
+ el('shopScore').textContent=shop.score+' 分';
+ el('shopStreak').textContent='连单 ×'+shop.chain;
+ if(now>=shop.ends){
+   shop.active=false;clearInterval(shopTimer);
+   el('shopPlay').hidden=true;el('shopSummary').hidden=false;
+   el('shopEndText').textContent=shop.score+' 分 · 上茶 '+shop.served+' 单 · 最长连单 '+shop.best+' 单 · 等走 '+shop.missed+' 位';
+   return;
+ }
+ shop.guests.forEach((guest,i)=>{
+   if(!guest)return;
+   const remaining=100*(guest.leaves-now)/guest.patience;
+   if(remaining<=0){
+     shop.guests[i]=null;shop.missed++;shop.chain=0;drawGuest(i);
+     el('shopMessage').textContent='有客人等不及了，继续接下一单！';
+     return;
+   }
+   const bar=el('customers').children[i].querySelector('progress');
+   bar.value=remaining;bar.classList.toggle('low',remaining<33);
+ });
+ const slot=shop.guests.indexOf(null);
+ if(slot>=0&&now>=shop.arrives){
+   addGuest(slot,now);
+   shop.arrives=now+Math.max(1200,2550-shop.serial*75);
+ }
+}
+function serveShop(slot){
+ const now=performance.now();
+ const guest=shop.guests[slot];
+ if(!shop.active||now>=shop.ends||!guest||now>=guest.leaves)return;
+ if(shop.tea===null||shop.cup===null){
+   el('shopMessage').textContent='先给托盘配好一杯茶和一只盏。';return;
+ }
+ if(guest.tea!==shop.tea||guest.cup!==shop.cup){
+   shop.chain=0;guest.leaves-=2000;
+   el('shopMessage').textContent='配错啦！客人的等待时间少了 2 秒。';updateShop(now);return;
+ }
+ shop.chain++;shop.best=Math.max(shop.best,shop.chain);shop.served++;
+ const points=100+Math.round(40*(guest.leaves-now)/guest.patience)+10*Math.min(5,shop.chain-1);
+ shop.score+=points;shop.guests[slot]=null;drawGuest(slot);
+ shop.tea=null;shop.cup=null;updateTray();
+ el('shopMessage').textContent='上茶成功！ ＋'+points+' 分';
+ updateShop(now);
+}
+el('shopAgain').onclick=startShop;
+
+render();requestAnimationFrame(animate);
+</script></html>
