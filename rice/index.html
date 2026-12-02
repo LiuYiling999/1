@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>饭在加载中 · 小票街机</title>
+<link rel="stylesheet" href="style.css"><script defer src="game.js"></script>
+</head>
+<body><main class="cabinet">
+<header><span class="brand">✿ 小票街机</span><button id="sound" class="small" aria-pressed="false">音效关</button></header>
+<section id="home">
+<div class="hero">
+<div class="hero-copy"><span class="eyebrow">校园送订单 · 待取餐</span><h1>饭在<br>加载中<span>!</span></h1><p>小票都打完了，饭还在跑。</p></div>
+<div class="hero-art" aria-hidden="true"><canvas id="cover" width="420" height="320"></canvas><span class="seal">已送达？</span></div>
+</div>
+<div class="modes"><button id="solo" class="mode principal"><b>单人闯关</b><span>三段小票跑道 · 收集星星</span></button><button id="duo" class="mode"><b>双人送餐</b><span>同设备分屏 · 外卖员送，学生取</span></button></div>
+<div class="lower"><button id="help" class="small">操作说明</button><span id="record"></span></div>
+</section>
+<section id="play" hidden>
+<div class="game-head"><button id="lobby" class="small">回大厅</button><b id="stage"></b><button id="pause" class="small">暂停</button></div>
+<div class="meter"><b id="status">配送中</b><div role="progressbar" aria-label="配送进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><i id="fill"></i></div><b id="percent">0%</b><span id="time">0.0 秒</span></div>
+<div class="screen"><canvas id="game" aria-label="小票跑道"></canvas><div id="notice" hidden></div>
+<div id="overlay" class="overlay" hidden><div class="result"><span class="eyebrow">校园送 · 找饭小票</span><h2 id="outcome"></h2><div id="receipt"></div><div class="actions"><button id="again" class="small">重玩</button><button id="advance" hidden>下一关</button></div></div></div></div>
+<div id="pads" class="pads"></div>
+</section>
+<footer><span>虚构订单 · 模拟小游戏</span><span class="barcode" aria-hidden="true"></span></footer>
+<dialog id="guide"><h2>怎么玩</h2><p><b>单人</b> 使用 A / D 或左右方向键移动，W / ↑ / 空格跳跃。</p><p><b>双人</b> 粉色外卖员用 A / D / W，按 F 可以提前标记送达。蓝色学生用 ← / → / ↑。外卖员到终点放餐，学生到终点取餐。触屏可用各自的按钮。</p><p>跨过小票断口，跳过催单气泡和盖章障碍。捡星星，踩奶油弹簧跳得更高。撞到障碍或掉下去会回到最近的取餐点。</p><p>单人模式下，配送进度提前走到 100%，追到饭袋才算真的取到餐。</p><form method="dialog"><button>开始前记住了</button></form></dialog>
+</main></body></html>
+
